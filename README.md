@@ -38,6 +38,7 @@ python scan.py --no-open           # don't auto-open browser
 - **Summary Dashboard** — Overview of all drives with animated ring charts showing usage
 - **Sankey Chart** — Interactive flow diagram showing folder hierarchy and relative sizes
 - **Depth Slider** — Control how many folder levels the Sankey displays (1–8)
+- **Zoom Control** — Scale the Sankey chart vertically & horizontally (100%–500%) for crystal-clear readability at high folder depths
 - **Drive Selector** — Switch between drives via dropdown
 - **Dark/Light Theme** — Toggle with the button in the top bar
 - **Tooltips** — Hover over any node or link for size details and percentage

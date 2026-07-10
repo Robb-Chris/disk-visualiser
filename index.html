@@ -589,11 +589,12 @@
         /* Sankey Canvas */
         #sankey-container {
             width: 100%;
-            overflow-x: auto;
-            overflow-y: hidden;
+            overflow: auto;
+            max-height: 82vh;
             min-height: 500px;
             position: relative;
             z-index: 10;
+            border-radius: var(--radius-md);
         }
 
         #sankey-container svg {
@@ -617,6 +618,11 @@
             font-weight: 500;
             fill: var(--text);
             pointer-events: none;
+            paint-order: stroke;
+            stroke: var(--surface);
+            stroke-width: 3px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
 
         .sankey-link {
@@ -846,6 +852,14 @@
                         <span class="depth-value" id="depth-value">3</span>
                     </div>
                 </div>
+
+                <div class="control-group">
+                    <span class="control-label">Zoom:</span>
+                    <div class="depth-slider-wrap">
+                        <input type="range" class="depth-slider" id="zoom-slider" min="1" max="5" step="0.25" value="1" />
+                        <span class="depth-value" id="zoom-value" style="cursor:pointer; min-width:48px;" title="Click to reset zoom">100%</span>
+                    </div>
+                </div>
             </div>
 
             <div id="sankey-container"></div>
@@ -1041,6 +1055,8 @@
             const driveSelect = document.getElementById('drive-select');
             const depthSlider = document.getElementById('depth-slider');
             const depthValue = document.getElementById('depth-value');
+            const zoomSlider = document.getElementById('zoom-slider');
+            const zoomValue = document.getElementById('zoom-value');
             const sankeyContainer = document.getElementById('sankey-container');
             const btnBack = document.getElementById('btn-back');
             const tooltip = document.getElementById('tooltip');
@@ -1266,6 +1282,19 @@
                 renderSankey();
             });
 
+            if (zoomSlider && zoomValue) {
+                zoomSlider.addEventListener('input', () => {
+                    zoomValue.textContent = Math.round(zoomSlider.value * 100) + '%';
+                    renderSankey();
+                });
+
+                zoomValue.addEventListener('click', () => {
+                    zoomSlider.value = 1;
+                    zoomValue.textContent = '100%';
+                    renderSankey();
+                });
+            }
+
             function flattenTree(node, depth, maxDepth, parentIndex, nodes, links, colorIndex) {
                 if (depth > maxDepth) return;
 
@@ -1286,10 +1315,11 @@
                 }
 
                 if (node.children && depth < maxDepth) {
-                    // Only show top children (limit to avoid chart explosion)
-                    const maxChildren = depth === 0 ? 20 : depth === 1 ? 15 : 12;
-                    const visibleChildren = node.children.slice(0, maxChildren);
-                    const otherSize = node.children.slice(maxChildren).reduce((s, c) => s + c.size, 0);
+                    // Sort children by size descending for cleanest flow
+                    const sortedChildren = [...node.children].sort((a, b) => b.size - a.size);
+                    const maxChildren = depth === 0 ? 25 : depth === 1 ? 18 : 15;
+                    const visibleChildren = sortedChildren.slice(0, maxChildren);
+                    const otherSize = sortedChildren.slice(maxChildren).reduce((s, c) => s + c.size, 0);
 
                     visibleChildren.forEach((child, i) => {
                         flattenTree(
@@ -1347,11 +1377,14 @@
                     return;
                 }
 
-                // SVG dimensions
+                // SVG dimensions scaled by zoomLevel
+                const zoomLevel = parseFloat(zoomSlider ? zoomSlider.value : 1);
                 const margin = { top: 20, right: 20, bottom: 20, left: 20 };
-                const width = Math.max(sankeyContainer.clientWidth - margin.left - margin.right, 800);
+                const baseWidth = Math.max(sankeyContainer.clientWidth - margin.left - margin.right, 800);
+                const width = baseWidth * Math.max(1, 1 + (zoomLevel - 1) * 0.65);
                 const nodeCount = nodes.length;
-                const height = Math.max(Math.min(nodeCount * 22, 2400), 500);
+                const baseHeight = Math.max(nodeCount * 28, 600);
+                const height = baseHeight * zoomLevel;
 
                 const svg = d3.select('#sankey-container')
                     .append('svg')
@@ -1364,7 +1397,7 @@
                 const sankey = d3.sankey()
                     .nodeId((d, i) => i)
                     .nodeWidth(18)
-                    .nodePadding(8)
+                    .nodePadding(Math.max(6, Math.round(8 * Math.sqrt(zoomLevel))))
                     .nodeAlign(d3.sankeyLeft)
                     .extent([[0, 0], [width, height]]);
 
@@ -1427,13 +1460,14 @@
                     .attr('text-anchor', d => d.x0 < width / 2 ? 'start' : 'end')
                     .text(d => {
                         const nodeHeight = d.y1 - d.y0;
-                        if (nodeHeight < 14) return '';
+                        const minHeightForLabel = zoomLevel >= 2.5 ? 5 : zoomLevel >= 1.5 ? 8 : 11;
+                        if (nodeHeight < minHeightForLabel) return '';
                         const sizeStr = formatSize(d.size);
                         const label = `${d.name} — ${sizeStr}`;
-                        return label.length > 40 ? d.name.substring(0, 30) + '… — ' + sizeStr : label;
+                        return label.length > 55 ? d.name.substring(0, 38) + '… — ' + sizeStr : label;
                     })
                     .attr('fill', 'var(--text)')
-                    .style('font-size', '11px')
+                    .style('font-size', zoomLevel > 2 ? '12px' : '11px')
                     .style('font-family', "'Inter', sans-serif")
                     .style('font-weight', '500');
             }
