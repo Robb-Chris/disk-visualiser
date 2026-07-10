@@ -1,0 +1,18 @@
+# Scan data (contains personal folder paths and sizes)
+scan_data.json
+scan_data.js
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
