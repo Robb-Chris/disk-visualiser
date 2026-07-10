@@ -2,6 +2,14 @@
 
 Interactive disk usage visualiser with Sankey chart. Scan your drives and explore folder sizes at any depth.
 
+## Preview
+
+### Drive Summary Dashboard
+![Drive Summary Dashboard](assets/dashboard.png)
+
+### Interactive Sankey Chart
+![Interactive Sankey Chart](assets/sankey.png)
+
 ## Quick Start
 
 ### 1. Scan your drives
