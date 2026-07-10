@@ -853,7 +853,7 @@
                 <div class="control-group">
                     <span class="control-label">Zoom:</span>
                     <div class="depth-slider-wrap">
-                        <input type="range" class="depth-slider" id="zoom-slider" min="1" max="3" step="0.25" value="1" />
+                        <input type="range" class="depth-slider" id="zoom-slider" min="1" max="2.5" step="0.25" value="1" />
                         <span class="depth-value" id="zoom-value" style="cursor:pointer; min-width:48px;" title="Click to reset zoom">100%</span>
                     </div>
                 </div>
@@ -1292,7 +1292,7 @@
                 });
             }
 
-            function flattenTree(node, depth, maxDepth, parentIndex, nodes, links, colorIndex) {
+            function flattenTree(node, depth, maxDepth, parentIndex, nodes, links, colorIndex, totalDriveSize) {
                 if (depth > maxDepth) return;
 
                 const nodeIndex = nodes.length;
@@ -1314,15 +1314,28 @@
                 if (node.children && depth < maxDepth) {
                     // Sort children by size descending for cleanest flow
                     const sortedChildren = [...node.children].sort((a, b) => b.size - a.size);
-                    const maxChildren = depth === 0 ? 25 : depth === 1 ? 18 : 15;
-                    const visibleChildren = sortedChildren.slice(0, maxChildren);
-                    const otherSize = sortedChildren.slice(maxChildren).reduce((s, c) => s + c.size, 0);
+                    const maxChildren = depth === 0 ? 15 : depth === 1 ? 8 : 5;
+                    const minThreshold = depth >= 2 ? (totalDriveSize || 0) * 0.005 : 0;
+
+                    const visibleChildren = [];
+                    let otherSize = 0;
+                    let otherCount = 0;
+
+                    sortedChildren.forEach((child, idx) => {
+                        if (idx < maxChildren && child.size >= minThreshold) {
+                            visibleChildren.push(child);
+                        } else {
+                            otherSize += child.size;
+                            otherCount++;
+                        }
+                    });
 
                     visibleChildren.forEach((child, i) => {
                         flattenTree(
                             child, depth + 1, maxDepth, nodeIndex,
                             nodes, links,
-                            depth === 0 ? i : colorIndex
+                            depth === 0 ? i : colorIndex,
+                            totalDriveSize
                         );
                     });
 
@@ -1330,7 +1343,7 @@
                     if (otherSize > 0) {
                         const otherIndex = nodes.length;
                         nodes.push({
-                            name: `(${node.children.length - maxChildren} more)`,
+                            name: `Other (${otherCount} folders)`,
                             size: otherSize,
                             depth: depth + 1,
                             colorIndex: colorIndex
@@ -1363,7 +1376,7 @@
                     children: drive.children || []
                 };
 
-                flattenTree(rootNode, 0, maxDepth, null, nodes, links, 0);
+                flattenTree(rootNode, 0, maxDepth, null, nodes, links, 0, rootNode.size);
 
                 if (nodes.length < 2 || links.length < 1) {
                     sankeyContainer.innerHTML = `
@@ -1379,7 +1392,7 @@
                 const margin = { top: 20, right: 20, bottom: 20, left: 20 };
                 const width = Math.max(sankeyContainer.clientWidth - margin.left - margin.right, 750);
                 const nodeCount = nodes.length;
-                const baseHeight = Math.max(nodeCount * 28, 600);
+                const baseHeight = Math.max(Math.min(nodeCount * 22, 900), 550);
                 const height = baseHeight * zoomLevel;
 
                 const svg = d3.select('#sankey-container')
