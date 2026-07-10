@@ -589,12 +589,9 @@
         /* Sankey Canvas */
         #sankey-container {
             width: 100%;
-            overflow: auto;
-            max-height: 82vh;
             min-height: 500px;
             position: relative;
             z-index: 10;
-            border-radius: var(--radius-md);
         }
 
         #sankey-container svg {
@@ -856,7 +853,7 @@
                 <div class="control-group">
                     <span class="control-label">Zoom:</span>
                     <div class="depth-slider-wrap">
-                        <input type="range" class="depth-slider" id="zoom-slider" min="1" max="5" step="0.25" value="1" />
+                        <input type="range" class="depth-slider" id="zoom-slider" min="1" max="3" step="0.25" value="1" />
                         <span class="depth-value" id="zoom-value" style="cursor:pointer; min-width:48px;" title="Click to reset zoom">100%</span>
                     </div>
                 </div>
@@ -1380,8 +1377,7 @@
                 // SVG dimensions scaled by zoomLevel
                 const zoomLevel = parseFloat(zoomSlider ? zoomSlider.value : 1);
                 const margin = { top: 20, right: 20, bottom: 20, left: 20 };
-                const baseWidth = Math.max(sankeyContainer.clientWidth - margin.left - margin.right, 800);
-                const width = baseWidth * Math.max(1, 1 + (zoomLevel - 1) * 0.65);
+                const width = Math.max(sankeyContainer.clientWidth - margin.left - margin.right, 750);
                 const nodeCount = nodes.length;
                 const baseHeight = Math.max(nodeCount * 28, 600);
                 const height = baseHeight * zoomLevel;
